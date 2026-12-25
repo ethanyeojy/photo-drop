@@ -48,6 +48,18 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
 .recent{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
 .recent button{border:1px dashed var(--line);background:transparent;border-radius:999px;padding:5px 11px;font-size:12.5px;color:var(--muted);cursor:pointer}
 .hidden{display:none!important}
+.newrow{display:flex;gap:10px;max-width:560px}
+.newrow .field{flex:1}
+.boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.bcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);cursor:pointer;transition:transform .12s,box-shadow .12s;display:flex;flex-direction:column}
+.bcard:hover{transform:translateY(-2px)}
+.bcard .cv{aspect-ratio:16/10;background:linear-gradient(135deg,rgba(91,91,247,.18),rgba(139,92,246,.18));display:grid;place-items:center}
+.bcard .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.bcard .bd{padding:14px 16px 16px}
+.bcard .nm{font-weight:650;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcard .mt{font-size:12.5px;color:var(--muted);margin:2px 0 12px}
+.bcard .row{display:flex;gap:8px}
+.bcard .row .btn{flex:1}
 
 /* box view */
 .boxhead{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
@@ -107,44 +119,29 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
   <!-- START -->
   <section id="start">
     <h1>Share photos & videos<br><span class="grad">in full original quality.</span></h1>
-    <p class="lead">Make a private box, add your files, and send the link. Anyone with the password can view, download and add more. Boxes delete themselves after 7 days.</p>
-    <div class="grid2">
-      <div class="card">
-        <h2>Create a box</h2>
-        <p class="sub">Pick a password you'll share with the other person.</p>
-        <label for="np">Password</label>
-        <input id="np" class="field" type="password" autocomplete="new-password" placeholder="At least 6 characters">
-        <label for="np2">Confirm password</label>
-        <input id="np2" class="field" type="password" autocomplete="new-password" placeholder="Type it again">
-        <button class="btn full" id="createBtn">Create box</button>
-        <div class="err" id="createErr"></div>
-      </div>
-      <div class="card">
-        <h2>Open a box</h2>
-        <p class="sub">Got a link or code? Enter the password to unlock it.</p>
-        <label for="oc">Box code</label>
-        <input id="oc" class="field code" placeholder="xxxxx-xxxxx" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <label for="op">Password</label>
-        <input id="op" class="field" type="password" autocomplete="current-password" placeholder="Box password">
-        <button class="btn full" id="openBtn">Unlock</button>
-        <div class="err" id="openErr"></div>
-        <div class="recent" id="recent"></div>
-      </div>
+    <p class="lead">Make a box, add your files, and share the link. Anyone with the link can view, download and add more. Boxes delete themselves after 7 days.</p>
+    <div class="newrow">
+      <input id="bn" class="field" placeholder="Name your box (optional)" maxlength="60">
+      <button class="btn" id="createBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New box</button>
     </div>
-    <div class="feats"><span>Original files, byte for byte</span><span>Photos, videos, any file</span><span>Both sides can upload</span><span>Auto-deletes after 7 days</span></div>
+    <div class="err" id="createErr"></div>
+    <div class="toolbar" style="margin-top:18px"><h3>Your boxes</h3></div>
+    <div class="boxes" id="boxes"></div>
+    <div class="empty hidden" id="noBoxes">No boxes yet. Make one above, or open a link someone sent you.</div>
+    <div class="feats"><span>Original files, byte for byte</span><span>Photos, videos, any file</span><span>Anyone with the link can add</span><span>Auto-deletes after 7 days</span></div>
   </section>
 
   <!-- BOX -->
   <section id="box" class="hidden">
     <div class="boxhead">
       <div>
-        <div class="pill" style="margin-bottom:10px">Box</div>
-        <h1 class="code" id="bCode"></h1>
+        <div class="pill" style="margin-bottom:10px;cursor:pointer" id="backBtn">← All boxes</div>
+        <h1 id="bCode"></h1>
         <div class="meta"><span class="pill" id="bExp"></span><span class="pill" id="bCount"></span></div>
       </div>
       <div class="actions">
         <button class="btn" id="copyLink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Copy link</button>
-        <button class="btn ghost" id="lockBtn">Lock</button>
+        
       </div>
     </div>
 
@@ -166,7 +163,7 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
     </div>
     <div class="gallery" id="gal"></div>
     <div class="empty hidden" id="empty">No files yet. Add some above, then send the link.</div>
-    <p class="note">Files are encrypted on your device with the box password before upload. Without the password nobody — including the server — can see them.</p>
+    <p class="note">Files are encrypted on your device before upload. Only people with the link can see them.</p>
   </section>
 </div>
 
@@ -198,10 +195,10 @@ const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':b<1073741824?(b/1
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2200)}
 
-async function deriveKey(pw,salt){
-  const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
-  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-}
+const b64u=u8=>b64(u8).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=t=>unb64(t.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((t.length+3)%4));
+async function newKey(){const raw=rnd(32);return{raw:b64u(raw),key:await importKey(b64u(raw))}}
+async function importKey(t){return crypto.subtle.importKey('raw',unb64u(t),{name:'AES-GCM'},false,['encrypt','decrypt'])}
 async function seal(key,data){const iv=rnd(12);const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,data));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
 async function open_(key,buf){const u=new Uint8Array(buf);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},key,u.subarray(12)))}
 
@@ -248,59 +245,67 @@ async function sweep(){ // delete expired boxes (anyone visiting does the housek
 }
 
 /* ---------- state ---------- */
-let S=null; // {code,key,created,files:Map}
-const recent=()=>{try{return JSON.parse(localStorage.getItem('drop_recent')||'[]')}catch(e){return[]}};
-function remember(code){try{const r=[code,...recent().filter(c=>c!==code)].slice(0,5);localStorage.setItem('drop_recent',JSON.stringify(r))}catch(e){}}
-function renderRecent(){const el=$('#recent');el.innerHTML='';recent().forEach(c=>{const b=document.createElement('button');b.textContent=c;b.onclick=()=>{$('#oc').value=c;$('#op').focus()};el.appendChild(b)})}
+let S=null; // {code,raw,key,name,created,files:Map}
+const linkFor=b=>location.origin+location.pathname+'#'+b.id+'~'+b.k;
+const myBoxes=()=>{try{return JSON.parse(localStorage.getItem('drop_boxes')||'[]')}catch(e){return[]}};
+function saveBoxes(a){try{localStorage.setItem('drop_boxes',JSON.stringify(a))}catch(e){}}
+function upsertBox(b){const a=myBoxes().filter(x=>x.id!==b.id);const old=myBoxes().find(x=>x.id===b.id)||{};a.unshift(Object.assign(old,b));saveBoxes(a.slice(0,50))}
+function left(created){const l=created+DAYS*864e5-Date.now();if(l<=0)return'Expired';const d=Math.floor(l/864e5),h=Math.floor(l%864e5/36e5);return d?`${d}d ${h}h left`:`${h}h left`}
+async function copyLink(b){const link=linkFor(b);
+  try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({title:b.name||'Drop box',url:link});return}
+  await navigator.clipboard.writeText(link);toast('Link copied — anyone with it can open the box')}catch(e){if(e&&e.name==='AbortError')return;prompt('Copy this link:',link)}}
+function renderBoxes(){
+  const a=myBoxes().filter(b=>Date.now()-b.created<DAYS*864e5);saveBoxes(a);
+  const el=$('#boxes');el.innerHTML='';$('#noBoxes').classList.toggle('hidden',a.length>0);
+  a.forEach(b=>{
+    const c=document.createElement('div');c.className='bcard';
+    c.innerHTML=`<div class="cv">${b.cover?`<img alt="" src="${b.cover}">`:`<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 16-5-5-9 8"/></svg>`}</div>
+      <div class="bd"><div class="nm"></div><div class="mt">${b.count!=null?b.count+' file'+(b.count===1?'':'s')+' · ':''}${left(b.created)}</div>
+      <div class="row"><button class="btn small cp">Copy link</button><button class="btn ghost small rm" title="Remove from this list">✕</button></div></div>`;
+    c.querySelector('.nm').textContent=b.name||'Untitled box';
+    c.onclick=()=>openBox(b.id,b.k);
+    c.querySelector('.cp').onclick=e=>{e.stopPropagation();copyLink(b)};
+    c.querySelector('.rm').onclick=e=>{e.stopPropagation();if(confirm('Remove this box from your list? (Anyone with the link can still open it until it expires.)')){saveBoxes(myBoxes().filter(x=>x.id!==b.id));renderBoxes()}};
+    el.appendChild(c);
+  });
+}
 
 /* ---------- create / open ---------- */
 async function createBox(){
-  const p=$('#np').value,p2=$('#np2').value,err=$('#createErr');err.textContent='';
+  const err=$('#createErr');err.textContent='';
   if(!API){err.textContent='Storage is not connected.';return}
-  if(p.length<6){err.textContent='Use at least 6 characters.';return}
-  if(p!==p2){err.textContent="Passwords don't match.";return}
-  const btn=$('#createBtn');btn.disabled=true;btn.textContent='Creating…';
+  const btn=$('#createBtn');btn.disabled=true;
   try{
-    const code=newCode(),salt=rnd(16),key=await deriveKey(p,salt),created=Date.now();
-    const check=await seal(key,enc.encode('drop-ok'));
-    const box={v:1,salt:b64(salt),check:b64(check),created};
+    const d=new Date(),name=$('#bn').value.trim()||('Photos · '+d.toLocaleDateString(undefined,{day:'numeric',month:'short'}));
+    const code=newCode(),{raw,key}=await newKey(),created=Date.now();
+    const box={v:2,created,name:b64(await seal(key,enc.encode(name)))};
     await putRetry(code+'/box',new Blob([JSON.stringify(box)]));
-    S={code,key,created,files:new Map()};enterBox();
-  }catch(e){err.textContent='Could not create the box. '+(e.message.includes('network')?'Check your connection.':'Please try again.');console.error(e)}
-  btn.disabled=false;btn.textContent='Create box';
+    $('#bn').value='';
+    S={code,raw,key,name,created,files:new Map()};enterBox();
+  }catch(e){err.textContent='Could not create the box. '+(String(e.message).includes('network')?'Check your connection.':'Please try again.');console.error(e)}
+  btn.disabled=false;
 }
-async function openBox(){
-  const err=$('#openErr');err.textContent='';
-  const code=normCode($('#oc').value),p=$('#op').value;
-  if(!code){err.textContent='Box codes look like abcde-fgh23.';return}
-  if(!p){err.textContent='Enter the password.';return}
-  const btn=$('#openBtn');btn.disabled=true;btn.textContent='Unlocking…';
+async function openBox(code,raw){
   try{
-    const raw=await get(code+'/box');
-    if(!raw){err.textContent="That box doesn't exist or has expired.";return}
-    const box=JSON.parse(dec.decode(raw));
-    if(Date.now()-box.created>DAYS*864e5){err.textContent='This box has expired.';return}
-    const key=await deriveKey(p,unb64(box.salt));
-    try{await open_(key,unb64(box.check))}catch(e){err.textContent='Wrong password.';return}
-    S={code,key,created:box.created,files:new Map()};enterBox();
-  }catch(e){err.textContent='Could not open the box. Please try again.';console.error(e)}
-  finally{btn.disabled=false;btn.textContent='Unlock'}
+    const data=await get(code+'/box');
+    if(!data){toast("This box doesn't exist or has expired");saveBoxes(myBoxes().filter(x=>x.id!==code));renderBoxes();showHome();return}
+    const box=JSON.parse(dec.decode(data));
+    if(Date.now()-box.created>DAYS*864e5){toast('This box has expired');showHome();return}
+    const key=await importKey(raw);let name;
+    try{name=dec.decode(await open_(key,unb64(box.name)))}catch(e){toast('This link is broken or incomplete');showHome();return}
+    S={code,raw,key,name,created:box.created,files:new Map()};enterBox();
+  }catch(e){toast('Could not open the box');console.error(e);showHome()}
 }
 function enterBox(){
-  remember(S.code);
-  history.replaceState(null,'','#'+S.code);
+  upsertBox({id:S.code,k:S.raw,name:S.name,created:S.created});
+  history.replaceState(null,'','#'+S.code+'~'+S.raw);
   $('#start').classList.add('hidden');$('#box').classList.remove('hidden');
-  $('#bCode').textContent=S.code;$('#gal').innerHTML='';sel.clear();updSel();
+  $('#bCode').textContent=S.name;$('#gal').innerHTML='';sel.clear();updSel();
   updExp();refresh();
   clearInterval(S._t);S._t=setInterval(()=>{updExp();if(!busy)refresh()},20000);
 }
-function lock(){if(S)clearInterval(S._t);S=null;history.replaceState(null,'',location.pathname);$('#box').classList.add('hidden');$('#start').classList.remove('hidden');$('#op').value='';$('#np').value='';$('#np2').value='';$('#queue').innerHTML='';renderRecent()}
-function updExp(){
-  const left=S.created+DAYS*864e5-Date.now();
-  if(left<=0){$('#bExp').textContent='Expired';return}
-  const d=Math.floor(left/864e5),h=Math.floor(left%864e5/36e5);
-  $('#bExp').textContent=`Deletes in ${d?d+'d ':''}${h}h`;
-}
+function showHome(){if(S)clearInterval(S._t);S=null;history.replaceState(null,'',location.pathname);$('#box').classList.add('hidden');$('#start').classList.remove('hidden');$('#queue').innerHTML='';renderBoxes()}
+function updExp(){const t=left(S.created);$('#bExp').textContent=t==='Expired'?t:'Deletes in '+t.replace(' left','')}
 
 /* ---------- list files ---------- */
 let refreshing=false;
@@ -323,6 +328,7 @@ function renderGallery(){
   $('#empty').classList.toggle('hidden',files.length>0);
   const total=files.reduce((s,f)=>s+f.size,0);
   $('#bCount').textContent=`${files.length} file${files.length===1?'':'s'} · ${fmt(total)}`;
+  const cov=files.find(f=>f.thumb);upsertBox({id:S.code,count:files.length,cover:cov?cov.thumb:null});
   const have=new Set([...g.children].map(c=>c.dataset.id));
   files.forEach(f=>{if(have.has(f.id))return;g.appendChild(tile(f))});
   // keep order
@@ -430,13 +436,11 @@ async function uploadFiles(list){
 }
 
 /* ---------- wire up ---------- */
-$('#createBtn').onclick=createBox;$('#openBtn').onclick=openBox;
-$('#np2').addEventListener('keydown',e=>{if(e.key==='Enter')createBox()});$('#op').addEventListener('keydown',e=>{if(e.key==='Enter')openBox()});
-$('#home').onclick=()=>{if(!busy||confirm('Transfers are still running. Leave anyway?'))lock()};
-$('#lockBtn').onclick=()=>{if(!busy||confirm('Transfers are still running. Lock anyway?'))lock()};
-$('#copyLink').onclick=async()=>{const link=location.origin+location.pathname+'#'+S.code;
-  const txt=`${link}\n(Box code: ${S.code} — I'll send you the password separately)`;
-  try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({title:'Drop box',text:txt});return}await navigator.clipboard.writeText(link);toast('Link copied — send the password separately')}catch(e){prompt('Copy this link:',link)}};
+$('#createBtn').onclick=createBox;
+$('#bn').addEventListener('keydown',e=>{if(e.key==='Enter')createBox()});
+const leave=()=>{if(!busy||confirm('Transfers are still running. Leave anyway?'))showHome()};
+$('#home').onclick=leave;$('#backBtn').onclick=leave;
+$('#copyLink').onclick=()=>S&&copyLink({id:S.code,k:S.raw,name:S.name});
 const dz=$('#dz'),fi=$('#fi');
 dz.onclick=()=>fi.click();fi.onchange=()=>{uploadFiles([...fi.files]);fi.value=''};
 ['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
@@ -451,8 +455,9 @@ $('#lbDl').onclick=()=>lbFile&&download([lbFile]);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLb()});
 window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=''}});
 
-const h=normCode(location.hash.slice(1));if(h){$('#oc').value=h;setTimeout(()=>$('#op').focus(),50)}
-renderRecent();sweep();
+function route(){const m=location.hash.slice(1).match(/^([a-z0-9]{5}-[a-z0-9]{5})~([A-Za-z0-9_-]{43})$/);
+  if(m){if(!S||S.code!==m[1])openBox(m[1],m[2])}else if(S)showHome();else renderBoxes()}
+window.addEventListener('hashchange',route);route();sweep();
 })();
 </script>
 </body>
