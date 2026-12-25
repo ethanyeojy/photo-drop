@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Drop — private photo & video boxes</title>
+<meta name="theme-color" content="#0f1115">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%235b5bf7'/><path d='M32 14c8 11 14 18 14 26a14 14 0 0 1-28 0c0-8 6-15 14-26z' fill='white'/></svg>">
+<style>
+:root{
+  --bg:#f6f6f8;--card:#ffffff;--ink:#14151a;--muted:#6b6f7b;--line:#e7e7ec;--soft:#f0f0f4;
+  --accent:#5b5bf7;--accent2:#8b5cf6;--good:#16a34a;--bad:#dc2626;--shadow:0 1px 2px rgba(16,18,27,.04),0 8px 30px rgba(16,18,27,.06);
+  --r:18px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1115;--card:#171920;--ink:#f2f3f7;--muted:#9a9fad;--line:#262934;--soft:#1e2029;--shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
+}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 20px 80px}
+header.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:34px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:-.01em;cursor:pointer}
+.logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;box-shadow:0 6px 18px rgba(91,91,247,.35)}
+.logo svg{width:18px;height:18px}
+.pill{font-size:12.5px;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:6px 11px;border-radius:999px;display:inline-flex;gap:6px;align-items:center}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-.03em;margin:0 0 12px}
+.lead{color:var(--muted);font-size:16.5px;max-width:560px;margin:0 0 34px}
+.grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
+.card p.sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+.field{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);outline:none;transition:border .15s,box-shadow .15s}
+.field:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(91,91,247,.15);background:var(--card)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:12px;border:1px solid transparent;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;transition:transform .08s,filter .15s,opacity .15s;white-space:nowrap}
+.btn:hover{filter:brightness(1.07)}.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.btn.full{width:100%;margin-top:18px}
+.btn.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}
+.btn.small{padding:8px 12px;font-size:13.5px;border-radius:10px}
+.err{color:var(--bad);font-size:13.5px;min-height:20px;margin-top:10px}
+.feats{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.feats span{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.feats span:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.recent{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+.recent button{border:1px dashed var(--line);background:transparent;border-radius:999px;padding:5px 11px;font-size:12.5px;color:var(--muted);cursor:pointer}
+.hidden{display:none!important}
+
+/* box view */
+.boxhead{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.boxhead h1{font-size:clamp(26px,4vw,36px);margin:0}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.drop{border:2px dashed var(--line);border-radius:var(--r);padding:34px 20px;text-align:center;background:var(--card);cursor:pointer;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--accent);background:rgba(91,91,247,.06)}
+.drop .ic{width:52px;height:52px;margin:0 auto 10px;border-radius:16px;background:var(--soft);display:grid;place-items:center}
+.drop b{display:block;font-size:16px}
+.drop small{color:var(--muted)}
+.queue{margin-top:14px;display:grid;gap:8px}
+.qi{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.qi .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:6px;border-radius:9px;background:var(--soft);overflow:hidden;width:140px;flex:none}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}
+.qi .st{width:64px;text-align:right;color:var(--muted);flex:none}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:30px 0 14px;flex-wrap:wrap}
+.toolbar h3{margin:0;font-size:17px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.tile{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.tile .th{aspect-ratio:1;background:var(--soft);display:grid;place-items:center;cursor:zoom-in;position:relative}
+.tile .th img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .badge{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:3px 7px;border-radius:7px;backdrop-filter:blur(4px)}
+.tile .sel{position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:8px;border:2px solid #fff;background:rgba(0,0,0,.25);cursor:pointer;display:grid;place-items:center}
+.tile.on .sel{background:var(--accent);border-color:var(--accent)}
+.tile.on{outline:2px solid var(--accent);outline-offset:-1px}
+.tile .info{padding:9px 11px;display:flex;align-items:center;gap:8px}
+.tile .info .t{flex:1;min-width:0}
+.tile .info .n{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .info .s{font-size:11.5px;color:var(--muted)}
+.ibtn{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--soft);display:grid;place-items:center;cursor:pointer;flex:none}
+.ibtn svg{width:16px;height:16px}
+.empty{color:var(--muted);text-align:center;padding:40px 10px;border:1px dashed var(--line);border-radius:var(--r)}
+.lb{position:fixed;inset:0;background:rgba(8,9,12,.92);display:flex;flex-direction:column;z-index:50}
+.lb .lbtop{display:flex;align-items:center;gap:10px;padding:14px 16px;color:#fff}
+.lb .lbtop .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.lb .stage{flex:1;display:grid;place-items:center;padding:0 12px 18px;min-height:0}
+.lb .stage img,.lb .stage video{max-width:100%;max-height:100%;border-radius:10px}
+.lb .btn.ghost{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.15)}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:sp 0.8s linear infinite}
+.th .spin{border-color:var(--line);border-top-color:var(--accent)}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;z-index:60;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.note{font-size:12.5px;color:var(--muted);margin-top:24px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand" id="home"><div class="logo"><svg viewBox="0 0 24 24"><path d="M12 3c3.5 4.6 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.5-6.4 6-11z" fill="#fff"/></svg></div>Drop</div>
+    <span class="pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>End-to-end encrypted</span>
+  </header>
+
+  <!-- START -->
+  <section id="start">
+    <h1>Share photos & videos<br><span class="grad">in full original quality.</span></h1>
+    <p class="lead">Make a private box, add your files, and send the link. Anyone with the password can view, download and add more. Boxes delete themselves after 7 days.</p>
+    <div class="grid2">
+      <div class="card">
+        <h2>Create a box</h2>
+        <p class="sub">Pick a password you'll share with the other person.</p>
+        <label for="np">Password</label>
+        <input id="np" class="field" type="password" autocomplete="new-password" placeholder="At least 6 characters">
+        <label for="np2">Confirm password</label>
+        <input id="np2" class="field" type="password" autocomplete="new-password" placeholder="Type it again">
+        <button class="btn full" id="createBtn">Create box</button>
+        <div class="err" id="createErr"></div>
+      </div>
+      <div class="card">
+        <h2>Open a box</h2>
+        <p class="sub">Got a link or code? Enter the password to unlock it.</p>
+        <label for="oc">Box code</label>
+        <input id="oc" class="field code" placeholder="xxxxx-xxxxx" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <label for="op">Password</label>
+        <input id="op" class="field" type="password" autocomplete="current-password" placeholder="Box password">
+        <button class="btn full" id="openBtn">Unlock</button>
+        <div class="err" id="openErr"></div>
+        <div class="recent" id="recent"></div>
+      </div>
+    </div>
+    <div class="feats"><span>Original files, byte for byte</span><span>Photos, videos, any file</span><span>Both sides can upload</span><span>Auto-deletes after 7 days</span></div>
+  </section>
+
+  <!-- BOX -->
+  <section id="box" class="hidden">
+    <div class="boxhead">
+      <div>
+        <div class="pill" style="margin-bottom:10px">Box</div>
+        <h1 class="code" id="bCode"></h1>
+        <div class="meta"><span class="pill" id="bExp"></span><span class="pill" id="bCount"></span></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="copyLink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Copy link</button>
+        <button class="btn ghost" id="lockBtn">Lock</button>
+      </div>
+    </div>
+
+    <div class="drop" id="dz">
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"><path d="M12 16V4M6 10l6-6 6 6"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></div>
+      <b>Add photos & videos</b>
+      <small>Drag files here or tap to choose — uploaded exactly as they are</small>
+      <input type="file" id="fi" multiple class="hidden">
+    </div>
+    <div class="queue" id="queue"></div>
+
+    <div class="toolbar">
+      <h3>Files</h3>
+      <div class="actions">
+        <button class="btn ghost small" id="selAll">Select all</button>
+        <button class="btn small" id="dlSel" disabled>Download</button>
+        <button class="btn ghost small" id="refresh" title="Refresh"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+      </div>
+    </div>
+    <div class="gallery" id="gal"></div>
+    <div class="empty hidden" id="empty">No files yet. Add some above, then send the link.</div>
+    <p class="note">Files are encrypted on your device with the box password before upload. Without the password nobody — including the server — can see them.</p>
+  </section>
+</div>
+
+<div class="lb hidden" id="lb">
+  <div class="lbtop"><span class="n" id="lbName"></span><button class="btn ghost small" id="lbDl">Download</button><button class="btn ghost small" id="lbClose">Close</button></div>
+  <div class="stage" id="lbStage"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+(()=>{
+const CFG=window.NEST_SYNC||{};
+const API=CFG.url, KEY=CFG.key, BUCKET='drop';
+const CHUNK=16*1024*1024, DAYS=7, ITER=250000;
+const $=s=>document.querySelector(s);
+const enc=new TextEncoder(), dec=new TextDecoder();
+const H=extra=>Object.assign({apikey:KEY,Authorization:'Bearer '+KEY},extra||{});
+
+/* ---------- helpers ---------- */
+const b64=u8=>{let s='';const a=new Uint8Array(u8);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const hex=n=>[...rnd(n)].map(b=>b.toString(16).padStart(2,'0')).join('');
+const ALPH='abcdefghjkmnpqrstuvwxyz23456789';
+const newCode=()=>{const r=rnd(10);let s='';for(let i=0;i<10;i++){s+=ALPH[r[i]%ALPH.length];if(i===4)s+='-'}return s};
+const normCode=s=>{const c=(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');return c.length===10?c.slice(0,5)+'-'+c.slice(5):null};
+const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(2)+' GB';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2200)}
+
+async function deriveKey(pw,salt){
+  const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function seal(key,data){const iv=rnd(12);const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,data));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
+async function open_(key,buf){const u=new Uint8Array(buf);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},key,u.subarray(12)))}
+
+/* ---------- storage API ---------- */
+const objUrl=p=>`${API}/storage/v1/object/${BUCKET}/${p.split('/').map(encodeURIComponent).join('/')}`;
+function put(path,body,onProg){
+  return new Promise((res,rej)=>{
+    const x=new XMLHttpRequest();x.open('POST',objUrl(path));
+    const h=H({'Content-Type':'application/octet-stream','x-upsert':'false','cache-control':'3600'});
+    for(const k in h)x.setRequestHeader(k,h[k]);
+    if(onProg)x.upload.onprogress=e=>e.lengthComputable&&onProg(e.loaded);
+    x.onload=()=>x.status<300?res():rej(new Error(x.status+' '+x.responseText));
+    x.onerror=()=>rej(new Error('network'));x.send(body);
+  });
+}
+async function putRetry(path,body,onProg){for(let i=0;;i++){try{return await put(path,body,onProg)}catch(e){
+  if(i>0&&/Duplicate|already exists|^409/.test(e.message))return; // earlier try landed
+  const st=parseInt(e.message);const fatal=st>=400&&st<500&&st!==408&&st!==429;
+  if(i>=3||fatal)throw e;await sleep(1500*(i+1))}}}
+async function get(path,onProg){
+  const r=await fetch(objUrl(path),{headers:H()});
+  if(r.status===400||r.status===404)return null;
+  if(!r.ok)throw new Error('get '+r.status);
+  if(!onProg||!r.body)return new Uint8Array(await r.arrayBuffer());
+  const rd=r.body.getReader(),parts=[];let n=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;onProg(n)}
+  const o=new Uint8Array(n);let off=0;for(const p of parts){o.set(p,off);off+=p.length}return o;
+}
+async function list(prefix){
+  const out=[];let offset=0;
+  for(;;){
+    const r=await fetch(`${API}/storage/v1/object/list/${BUCKET}`,{method:'POST',headers:H({'Content-Type':'application/json'}),body:JSON.stringify({prefix,limit:1000,offset,sortBy:{column:'created_at',order:'asc'}})});
+    if(!r.ok)throw new Error('list '+r.status);
+    const a=await r.json();out.push(...a);if(a.length<1000)break;offset+=1000;
+  }
+  return out;
+}
+async function sweep(){ // delete expired boxes (anyone visiting does the housekeeping)
+  try{
+    const r=await fetch(`${API}/rest/v1/rpc/drop_sweep`,{method:'POST',headers:H({'Content-Type':'application/json'}),body:'{}'});
+    if(!r.ok)return;const names=(await r.json()).map(x=>typeof x==='string'?x:x.drop_sweep);
+    for(let i=0;i<names.length;i+=100)await fetch(`${API}/storage/v1/object/${BUCKET}`,{method:'DELETE',headers:H({'Content-Type':'application/json'}),body:JSON.stringify({prefixes:names.slice(i,i+100)})});
+  }catch(e){}
+}
+
+/* ---------- state ---------- */
+let S=null; // {code,key,created,files:Map}
+const recent=()=>{try{return JSON.parse(localStorage.getItem('drop_recent')||'[]')}catch(e){return[]}};
+function remember(code){try{const r=[code,...recent().filter(c=>c!==code)].slice(0,5);localStorage.setItem('drop_recent',JSON.stringify(r))}catch(e){}}
+function renderRecent(){const el=$('#recent');el.innerHTML='';recent().forEach(c=>{const b=document.createElement('button');b.textContent=c;b.onclick=()=>{$('#oc').value=c;$('#op').focus()};el.appendChild(b)})}
+
+/* ---------- create / open ---------- */
+async function createBox(){
+  const p=$('#np').value,p2=$('#np2').value,err=$('#createErr');err.textContent='';
+  if(!API){err.textContent='Storage is not connected.';return}
+  if(p.length<6){err.textContent='Use at least 6 characters.';return}
+  if(p!==p2){err.textContent="Passwords don't match.";return}
+  const btn=$('#createBtn');btn.disabled=true;btn.textContent='Creating…';
+  try{
+    const code=newCode(),salt=rnd(16),key=await deriveKey(p,salt),created=Date.now();
+    const check=await seal(key,enc.encode('drop-ok'));
+    const box={v:1,salt:b64(salt),check:b64(check),created};
+    await putRetry(code+'/box',new Blob([JSON.stringify(box)]));
+    S={code,key,created,files:new Map()};enterBox();
+  }catch(e){err.textContent='Could not create the box. '+(e.message.includes('network')?'Check your connection.':'Please try again.');console.error(e)}
+  btn.disabled=false;btn.textContent='Create box';
+}
+async function openBox(){
+  const err=$('#openErr');err.textContent='';
+  const code=normCode($('#oc').value),p=$('#op').value;
+  if(!code){err.textContent='Box codes look like abcde-fgh23.';return}
+  if(!p){err.textContent='Enter the password.';return}
+  const btn=$('#openBtn');btn.disabled=true;btn.textContent='Unlocking…';
+  try{
+    const raw=await get(code+'/box');
+    if(!raw){err.textContent="That box doesn't exist or has expired.";return}
+    const box=JSON.parse(dec.decode(raw));
+    if(Date.now()-box.created>DAYS*864e5){err.textContent='This box has expired.';return}
+    const key=await deriveKey(p,unb64(box.salt));
+    try{await open_(key,unb64(box.check))}catch(e){err.textContent='Wrong password.';return}
+    S={code,key,created:box.created,files:new Map()};enterBox();
+  }catch(e){err.textContent='Could not open the box. Please try again.';console.error(e)}
+  finally{btn.disabled=false;btn.textContent='Unlock'}
+}
+function enterBox(){
+  remember(S.code);
+  history.replaceState(null,'','#'+S.code);
+  $('#start').classList.add('hidden');$('#box').classList.remove('hidden');
+  $('#bCode').textContent=S.code;$('#gal').innerHTML='';sel.clear();updSel();
+  updExp();refresh();
+  clearInterval(S._t);S._t=setInterval(()=>{updExp();if(!busy)refresh()},20000);
+}
+function lock(){if(S)clearInterval(S._t);S=null;history.replaceState(null,'',location.pathname);$('#box').classList.add('hidden');$('#start').classList.remove('hidden');$('#op').value='';$('#np').value='';$('#np2').value='';$('#queue').innerHTML='';renderRecent()}
+function updExp(){
+  const left=S.created+DAYS*864e5-Date.now();
+  if(left<=0){$('#bExp').textContent='Expired';return}
+  const d=Math.floor(left/864e5),h=Math.floor(left%864e5/36e5);
+  $('#bExp').textContent=`Deletes in ${d?d+'d ':''}${h}h`;
+}
+
+/* ---------- list files ---------- */
+let refreshing=false;
+async function refresh(){
+  if(!S||refreshing)return;refreshing=true;const code=S.code;
+  try{
+    const items=await list(code+'/m/');
+    const ids=items.filter(i=>i.id).map(i=>i.name);
+    await Promise.all(ids.filter(id=>!S.files.has(id)).map(async id=>{
+      try{const raw=await get(`${code}/m/${id}`);if(!raw||!S||S.code!==code)return;
+        const m=JSON.parse(dec.decode(await open_(S.key,raw)));m.id=id;S.files.set(id,m)}catch(e){console.warn('meta',id,e)}
+    }));
+    if(S&&S.code===code)renderGallery();
+  }catch(e){console.error(e)}
+  refreshing=false;
+}
+const sel=new Set();
+function renderGallery(){
+  const g=$('#gal'),files=[...S.files.values()].sort((a,b)=>(a.taken||a.added)-(b.taken||b.added));
+  $('#empty').classList.toggle('hidden',files.length>0);
+  const total=files.reduce((s,f)=>s+f.size,0);
+  $('#bCount').textContent=`${files.length} file${files.length===1?'':'s'} · ${fmt(total)}`;
+  const have=new Set([...g.children].map(c=>c.dataset.id));
+  files.forEach(f=>{if(have.has(f.id))return;g.appendChild(tile(f))});
+  // keep order
+  files.forEach(f=>{const el=g.querySelector(`[data-id="${f.id}"]`);el&&g.appendChild(el)});
+}
+const isVid=f=>(f.type||'').startsWith('video/')||/\.(mov|mp4|m4v|webm|avi|mkv)$/i.test(f.name);
+function tile(f){
+  const d=document.createElement('div');d.className='tile';d.dataset.id=f.id;
+  d.innerHTML=`<div class="th">${f.thumb?`<img alt="" src="${f.thumb}">`:`<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>`}${isVid(f)?'<span class="badge">▶ Video</span>':''}<span class="sel" title="Select"></span></div>
+  <div class="info"><div class="t"><div class="n"></div><div class="s">${fmt(f.size)}</div></div><button class="ibtn" title="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg></button></div>`;
+  d.querySelector('.n').textContent=f.name;d.querySelector('.n').title=f.name;
+  d.querySelector('.sel').onclick=e=>{e.stopPropagation();sel.has(f.id)?sel.delete(f.id):sel.add(f.id);d.classList.toggle('on',sel.has(f.id));updSel()};
+  d.querySelector('.th').onclick=()=>preview(f);
+  d.querySelector('.ibtn').onclick=()=>download([f]);
+  return d;
+}
+function updSel(){$('#dlSel').disabled=!sel.size;$('#dlSel').textContent=sel.size?`Download ${sel.size}`:'Download';$('#selAll').textContent=S&&sel.size&&sel.size===S.files.size?'Clear':'Select all'}
+
+/* ---------- fetch & decrypt a file ---------- */
+const blobCache=new Map();
+async function fetchFile(f,onProg){
+  if(blobCache.has(f.id))return blobCache.get(f.id);
+  const parts=[];let done=0;
+  for(let i=0;i<f.chunks;i++){
+    let raw=null;
+    for(let t=0;t<3&&!raw;t++){try{raw=await get(`${S.code}/f/${f.id}/${i}`,n=>onProg&&onProg(done+n))}catch(e){if(t===2)throw e;await sleep(1200)}}
+    if(!raw)throw new Error('missing piece');
+    done+=raw.length;parts.push(await open_(S.key,raw));
+  }
+  const b=new Blob(parts,{type:f.type||'application/octet-stream'});
+  if(f.size<300*1048576)blobCache.set(f.id,b);
+  return b;
+}
+function save(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+let busy=0;
+async function download(files){
+  busy++;
+  for(const f of files){
+    const q=qItem(f.name,'Downloading');
+    try{const b=await fetchFile(f,n=>q.set(n/(f.size+f.chunks*28)));q.done('Saved');save(b,f.name);await sleep(600)}
+    catch(e){console.error(e);q.fail()}
+  }
+  busy--;
+}
+let lbFile=null;
+async function preview(f){
+  lbFile=f;$('#lbName').textContent=f.name;const st=$('#lbStage');st.innerHTML='<div class="spin"></div>';$('#lb').classList.remove('hidden');
+  try{
+    const b=await fetchFile(f);if(lbFile!==f)return;const u=URL.createObjectURL(b);
+    if(isVid(f)){st.innerHTML=`<video controls autoplay playsinline src="${u}"></video>`}
+    else if((f.type||'').startsWith('image/')){st.innerHTML=`<img alt="">`;const im=st.querySelector('img');im.onerror=()=>{st.innerHTML='<p style="color:#ccc">Preview not supported in this browser — download to view.</p>'};im.src=u}
+    else st.innerHTML='<p style="color:#ccc">No preview for this file type — download it instead.</p>';
+  }catch(e){st.innerHTML='<p style="color:#f88">Could not load this file.</p>'}
+}
+function closeLb(){lbFile=null;$('#lb').classList.add('hidden');$('#lbStage').innerHTML=''}
+
+/* ---------- upload ---------- */
+function qItem(name,label){
+  const el=document.createElement('div');el.className='qi';
+  el.innerHTML=`<span class="nm"></span><span class="bar"><i></i></span><span class="st">${label==='Downloading'?'↓':'↑'} 0%</span>`;
+  el.querySelector('.nm').textContent=name;$('#queue').prepend(el);
+  const i=el.querySelector('i'),s=el.querySelector('.st'),arrow=label==='Downloading'?'↓ ':'↑ ';
+  return{set:p=>{p=Math.min(1,p);i.style.width=(p*100)+'%';s.textContent=arrow+Math.round(p*100)+'%'},
+    done:t=>{i.style.width='100%';s.textContent=t||'Done';s.style.color='var(--good)';setTimeout(()=>el.remove(),4000)},
+    fail:()=>{s.textContent='Failed';s.style.color='var(--bad)';i.style.background='var(--bad)'}};
+}
+async function makeThumb(file){
+  const url=URL.createObjectURL(file);
+  try{
+    let src,w,h;
+    if(file.type.startsWith('video/')||/\.(mov|mp4|m4v|webm)$/i.test(file.name)){
+      const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';v.src=url;
+      await Promise.race([new Promise((r,j)=>{v.onloadeddata=r;v.onerror=j}),sleep(8000).then(()=>{throw 0})]);
+      v.currentTime=Math.min(0.5,(v.duration||1)/3);
+      await Promise.race([new Promise(r=>v.onseeked=r),sleep(5000)]);
+      src=v;w=v.videoWidth;h=v.videoHeight;
+    }else if(file.type.startsWith('image/')){
+      const im=new Image();im.src=url;await Promise.race([im.decode(),sleep(8000).then(()=>{throw 0})]);src=im;w=im.naturalWidth;h=im.naturalHeight;
+    }else return null;
+    if(!w||!h)return null;
+    const s=Math.min(1,420/Math.min(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
+    c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.72);
+  }catch(e){return null}finally{URL.revokeObjectURL(url)}
+}
+async function uploadFiles(list){
+  if(!S||!list.length)return;busy++;const code=S.code,key=S.key;
+  for(const file of list){
+    const q=qItem(file.name,'Uploading');
+    try{
+      const id=Date.now().toString(36)+hex(5),chunks=Math.max(1,Math.ceil(file.size/CHUNK));
+      const thumb=await makeThumb(file);let sent=0;
+      for(let i=0;i<chunks;i++){
+        const plain=new Uint8Array(await file.slice(i*CHUNK,(i+1)*CHUNK).arrayBuffer());
+        const sealed=await seal(key,plain);
+        await putRetry(`${code}/f/${id}/${i}`,new Blob([sealed]),n=>q.set((sent+n)/(file.size+chunks*28)));
+        sent+=sealed.length;
+      }
+      const meta={name:file.name,type:file.type,size:file.size,chunks,taken:file.lastModified||0,added:Date.now(),thumb};
+      await putRetry(`${code}/m/${id}`,new Blob([await seal(key,enc.encode(JSON.stringify(meta)))]));
+      q.done('Done');
+      if(S&&S.code===code){meta.id=id;S.files.set(id,meta);renderGallery()}
+    }catch(e){console.error(e);q.fail();toast(/^4(13|00)/.test(e.message)?'Storage is full or the file was refused':'Upload failed — check your connection')}
+  }
+  busy--;
+}
+
+/* ---------- wire up ---------- */
+$('#createBtn').onclick=createBox;$('#openBtn').onclick=openBox;
+$('#np2').onkeydown=e=>e.key==='Enter'&&createBox();$('#op').onkeydown=e=>e.key==='Enter'&&openBox();
+$('#home').onclick=()=>{if(!busy||confirm('Transfers are still running. Leave anyway?'))lock()};
+$('#lockBtn').onclick=()=>{if(!busy||confirm('Transfers are still running. Lock anyway?'))lock()};
+$('#copyLink').onclick=async()=>{const link=location.origin+location.pathname+'#'+S.code;
+  const txt=`${link}\n(Box code: ${S.code} — I'll send you the password separately)`;
+  try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({title:'Drop box',text:txt});return}await navigator.clipboard.writeText(link);toast('Link copied — send the password separately')}catch(e){prompt('Copy this link:',link)}};
+const dz=$('#dz'),fi=$('#fi');
+dz.onclick=()=>fi.click();fi.onchange=()=>{uploadFiles([...fi.files]);fi.value=''};
+['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',e=>uploadFiles([...e.dataTransfer.files]));
+document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>{e.preventDefault();if(S&&e.target!==dz&&!dz.contains(e.target))uploadFiles([...e.dataTransfer.files])});
+$('#selAll').onclick=()=>{const all=sel.size===S.files.size;sel.clear();if(!all)S.files.forEach((_,id)=>sel.add(id));document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('on',sel.has(t.dataset.id)));updSel()};
+$('#dlSel').onclick=()=>download([...sel].map(id=>S.files.get(id)).filter(Boolean));
+$('#refresh').onclick=()=>{refresh();toast('Refreshed')};
+$('#lbClose').onclick=closeLb;$('#lb').onclick=e=>{if(e.target.id==='lb'||e.target.id==='lbStage')closeLb()};
+$('#lbDl').onclick=()=>lbFile&&download([lbFile]);
+document.addEventListener('keydown',e=>e.key==='Escape'&&closeLb());
+window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=''}});
+
+const h=normCode(location.hash.slice(1));if(h){$('#oc').value=h;setTimeout(()=>$('#op').focus(),50)}
+renderRecent();sweep();
+})();
+</script>
+</body>
+</html>
