@@ -431,7 +431,7 @@ async function uploadFiles(list){
 
 /* ---------- wire up ---------- */
 $('#createBtn').onclick=createBox;$('#openBtn').onclick=openBox;
-$('#np2').onkeydown=e=>e.key==='Enter'&&createBox();$('#op').onkeydown=e=>e.key==='Enter'&&openBox();
+$('#np2').addEventListener('keydown',e=>{if(e.key==='Enter')createBox()});$('#op').addEventListener('keydown',e=>{if(e.key==='Enter')openBox()});
 $('#home').onclick=()=>{if(!busy||confirm('Transfers are still running. Leave anyway?'))lock()};
 $('#lockBtn').onclick=()=>{if(!busy||confirm('Transfers are still running. Lock anyway?'))lock()};
 $('#copyLink').onclick=async()=>{const link=location.origin+location.pathname+'#'+S.code;
@@ -448,7 +448,7 @@ $('#dlSel').onclick=()=>download([...sel].map(id=>S.files.get(id)).filter(Boolea
 $('#refresh').onclick=()=>{refresh();toast('Refreshed')};
 $('#lbClose').onclick=closeLb;$('#lb').onclick=e=>{if(e.target.id==='lb'||e.target.id==='lbStage')closeLb()};
 $('#lbDl').onclick=()=>lbFile&&download([lbFile]);
-document.addEventListener('keydown',e=>e.key==='Escape'&&closeLb());
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLb()});
 window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=''}});
 
 const h=normCode(location.hash.slice(1));if(h){$('#oc').value=h;setTimeout(()=>$('#op').focus(),50)}
