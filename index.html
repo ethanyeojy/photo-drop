@@ -172,7 +172,7 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
   <div class="lbtop"><span class="n" id="lbName"></span><button class="btn ghost small" id="lbDl">Download</button><button class="btn ghost small" id="lbClose">Close</button></div>
   <div class="stage" id="lbStage"></div>
 </div>
-<div class="ready hidden" id="ready"><span id="rdTxt"></span><button class="btn" id="rdBtn">Save</button><button class="ibtn" id="rdX" title="Close">✕</button></div>
+<div class="ready hidden" id="ready"><span id="rdTxt"></span><button class="btn small" id="rdBtn">Save</button><button class="btn ghost small" id="rdMore">Not there?</button><button class="ibtn" id="rdX" title="Close">✕</button></div>
 <div class="toast" id="toast"></div>
 
 <script src="config.js"></script>
@@ -353,52 +353,54 @@ function updSel(){$('#dlSel').disabled=!sel.size;$('#dlSel').textContent=sel.siz
 const blobCache=new Map();
 async function fetchFile(f,onProg){
   if(blobCache.has(f.id))return blobCache.get(f.id);
-  const parts=[];let done=0;
+  const parts=[],code=S.code,key=S.key;let done=0;
   for(let i=0;i<f.chunks;i++){
     let raw=null;
-    for(let t=0;t<3&&!raw;t++){try{raw=await get(`${S.code}/f/${f.id}/${i}`,n=>onProg&&onProg(done+n))}catch(e){if(t===2)throw e;await sleep(1200)}}
+    for(let t=0;t<3&&!raw;t++){try{raw=await get(`${code}/f/${f.id}/${i}`,n=>onProg&&onProg(done+n))}catch(e){if(t===2)throw e;await sleep(1200)}}
     if(!raw)throw new Error('missing piece');
-    done+=raw.length;parts.push(await open_(S.key,raw));
+    done+=raw.length;parts.push(new Blob([await open_(key,raw)]));
   }
-  const b=new Blob(parts,{type:f.type||'application/octet-stream'});
+  const b=new Blob(parts,{type:f.type||guessType(f.name)});
+  if(b.size!==f.size)throw new Error('size mismatch');
   if(f.size<300*1048576)blobCache.set(f.id,b);
   return b;
 }
 function save(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},300000)}
-const touch=matchMedia('(pointer:coarse)').matches;
+const UA=navigator.userAgent;
+const isIOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+const isAndroid=/Android/i.test(UA);
 let ready=[];
-const inApp=/Instagram|FBAN|FBAV|FB_IAB|Messenger|Line\/|MicroMessenger|KAKAOTALK|Snapchat|TikTok|musical_ly|Twitter|LinkedInApp|GSA\//i.test(navigator.userAgent);
+const inApp=/; wv\)|Instagram|FBAN|FBAV|FB_IAB|Messenger|Line\/|MicroMessenger|KAKAOTALK|Snapchat|TikTok|musical_ly|Twitter|LinkedInApp|GSA\//i.test(UA);
+const whereSaved=()=>isAndroid?'Saved — look in Files › Downloads or your Gallery':'Saved to your Downloads';
+async function saveFiles(){for(const r of ready.slice()){save(r.blob,r.name);await sleep(700)}toast(whereSaved())}
 async function saveReady(){
-  const files=ready.map(r=>new File([r.blob],r.name,{type:r.blob.type||guessType(r.name)}));
-  if(touch&&navigator.share&&navigator.canShare){
-    let ok=false;try{ok=navigator.canShare({files})}catch(e){}
-    if(ok){
-      try{await navigator.share({files});closeReady();return}
-      catch(e){if(e&&e.name==='AbortError')return;console.warn('share',e)}
-    }
-  }
-  if(!touch){for(const r of ready){save(r.blob,r.name);await sleep(400)}toast('Saving to your Downloads');return}
-  showSaveSheet(); // phones: press-and-hold / open fallback
+  // iPhone/iPad: the share menu is where "Save Image / Save Video" lives. Everything else: a real download.
+  if(!isIOS)return saveFiles();
+  try{
+    const files=ready.map(r=>new File([r.blob],r.name,{type:r.blob.type||guessType(r.name)}));
+    if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});closeReady();return}
+  }catch(e){if(e&&e.name==='AbortError')return;console.warn('share',e)}
+  showSaveSheet();
 }
 function guessType(n){n=n.toLowerCase();return /\.(jpe?g)$/.test(n)?'image/jpeg':/\.png$/.test(n)?'image/png':/\.heic$/.test(n)?'image/heic':/\.gif$/.test(n)?'image/gif':/\.webp$/.test(n)?'image/webp':/\.mov$/.test(n)?'video/quicktime':/\.(mp4|m4v)$/.test(n)?'video/mp4':'application/octet-stream'}
 function showSaveSheet(){
   const st=$('#lbStage');$('#lbName').textContent='Save to your phone';$('#lbDl').classList.add('hidden');
   st.innerHTML='';st.style.display='block';st.style.overflow='auto';
   const tip=document.createElement('p');tip.style.cssText='color:#ddd;text-align:center;margin:4px 0 14px;font-size:14px';
-  tip.textContent='Press and hold a photo, then choose Save to Photos. For videos, tap Open, then use the share button to save.';st.appendChild(tip);
+  tip.textContent=isIOS?'Press and hold a photo and choose Save to Photos, or tap Save to put it in Files.':'Tap Save under each file. If nothing saves, open this page in Chrome.';st.appendChild(tip);
   ready.forEach(r=>{
     const u=URL.createObjectURL(r.blob),t=r.blob.type||guessType(r.name),box=document.createElement('div');
     box.style.cssText='margin:0 auto 18px;max-width:520px;text-align:center';
     if(t.startsWith('image/')){const im=document.createElement('img');im.src=u;im.alt=r.name;im.style.cssText='max-width:100%;max-height:70vh;border-radius:10px;-webkit-touch-callout:default';box.appendChild(im)}
     else if(t.startsWith('video/')){const v=document.createElement('video');v.src=u;v.controls=true;v.playsInline=true;v.style.cssText='max-width:100%;max-height:60vh;border-radius:10px';box.appendChild(v)}
-    const a=document.createElement('a');a.href=u;a.download=r.name;a.target='_blank';a.rel='noopener';a.className='btn ghost small';a.style.cssText='margin-top:8px;text-decoration:none';a.textContent='Open '+r.name;
+    const a=document.createElement('a');a.href=u;a.download=r.name;a.className='btn small dl';a.style.cssText='margin-top:8px;text-decoration:none';a.textContent='Save '+r.name;
     box.appendChild(document.createElement('br'));box.appendChild(a);st.appendChild(box);
   });
   $('#ready').classList.add('hidden');$('#lb').classList.remove('hidden');
 }
 function showReady(){
-  const n=ready.length;$('#rdTxt').textContent=`${n} file${n===1?'':'s'} ready`;
-  $('#rdBtn').textContent=touch?'Save':'Save again';$('#ready').classList.remove('hidden');
+  const n=ready.length;$('#rdTxt').textContent=isIOS?`${n} file${n===1?'':'s'} ready`:`${n} file${n===1?'':'s'} saved`;
+  $('#rdBtn').textContent=isIOS?'Save':'Save again';$('#rdMore').classList.toggle('hidden',isIOS);$('#ready').classList.remove('hidden');
 }
 function closeReady(){$('#ready').classList.add('hidden');ready=[]}
 let busy=0;
@@ -412,7 +414,7 @@ async function download(files){
   busy--;
   if(!got.length){toast('Download failed — check your connection');return}
   ready=got;showReady();
-  if(!touch){for(const r of got){save(r.blob,r.name);await sleep(400)}}
+  if(!isIOS)await saveFiles();
 }
 let lbFile=null;
 async function preview(f){
@@ -492,12 +494,17 @@ $('#selAll').onclick=()=>{const all=sel.size===S.files.size;sel.clear();if(!all)
 $('#dlSel').onclick=()=>download([...sel].map(id=>S.files.get(id)).filter(Boolean));
 $('#refresh').onclick=()=>{refresh();toast('Refreshed')};
 $('#lbClose').onclick=closeLb;$('#lb').onclick=e=>{if(e.target.id==='lb'||e.target.id==='lbStage')closeLb()};
-$('#rdBtn').onclick=saveReady;$('#rdX').onclick=closeReady;
+$('#rdBtn').onclick=saveReady;$('#rdMore').onclick=showSaveSheet;$('#rdX').onclick=closeReady;
 $('#lbDl').onclick=()=>lbFile&&download([lbFile]);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLb()});
 window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=''}});
 
-if(inApp&&touch){const b=document.createElement('div');b.style.cssText='background:#f59e0b;color:#111;padding:10px 14px;border-radius:12px;margin-bottom:18px;font-size:14px;font-weight:600';b.textContent='Downloads don\u2019t work inside this app\u2019s browser. Tap \u2022\u2022\u2022 and choose \u201cOpen in browser\u201d (Safari or Chrome).';document.querySelector('.wrap').insertBefore(b,document.querySelector('#start'))}
+if(inApp&&(isIOS||isAndroid)){
+  const b=document.createElement('div');b.id='inapp';b.style.cssText='background:#f59e0b;color:#111;padding:12px 14px;border-radius:12px;margin-bottom:18px;font-size:14px;font-weight:600';
+  b.textContent='This app\u2019s built-in browser can block saving. '+(isAndroid?'':'Open this page in Safari to save files.');
+  if(isAndroid){const a=document.createElement('a');a.textContent='Open in Chrome';a.style.cssText='color:#111;text-decoration:underline';a.href='#';
+    a.onclick=e=>{e.preventDefault();location.href='intent://'+location.host+location.pathname+location.hash+'#Intent;scheme=https;package=com.android.chrome;end'};b.appendChild(a)}
+  document.querySelector('.wrap').insertBefore(b,document.querySelector('#start'))}
 function route(){const m=location.hash.slice(1).match(/^([a-z0-9]{5}-[a-z0-9]{5})~([A-Za-z0-9_-]{43})$/);
   if(m){if(!S||S.code!==m[1])openBox(m[1],m[2])}else if(S)showHome();else renderBoxes()}
 window.addEventListener('hashchange',route);route();sweep();
