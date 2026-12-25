@@ -106,6 +106,7 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;z-index:60;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.ready{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.25);border-radius:16px;padding:10px 10px 10px 18px;font-weight:600;width:max-content;max-width:calc(100% - 24px)}
 .note{font-size:12.5px;color:var(--muted);margin-top:24px;text-align:center}
 </style>
 </head>
@@ -171,6 +172,7 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
   <div class="lbtop"><span class="n" id="lbName"></span><button class="btn ghost small" id="lbDl">Download</button><button class="btn ghost small" id="lbClose">Close</button></div>
   <div class="stage" id="lbStage"></div>
 </div>
+<div class="ready hidden" id="ready"><span id="rdTxt"></span><button class="btn" id="rdBtn">Save</button><button class="ibtn" id="rdX" title="Close">✕</button></div>
 <div class="toast" id="toast"></div>
 
 <script src="config.js"></script>
@@ -362,16 +364,34 @@ async function fetchFile(f,onProg){
   if(f.size<300*1048576)blobCache.set(f.id,b);
   return b;
 }
-function save(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+function save(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},300000)}
+const touch=matchMedia('(pointer:coarse)').matches;
+let ready=[];
+async function saveReady(){
+  const files=ready.map(r=>new File([r.blob],r.name,{type:r.blob.type||'application/octet-stream'}));
+  if(touch&&navigator.canShare&&navigator.canShare({files})){
+    try{await navigator.share({files});closeReady();return}catch(e){if(e&&e.name==='AbortError')return}
+  }
+  for(const r of ready){save(r.blob,r.name);await sleep(400)}
+  toast('Saving to your Downloads');
+}
+function showReady(){
+  const n=ready.length;$('#rdTxt').textContent=`${n} file${n===1?'':'s'} ready`;
+  $('#rdBtn').textContent=touch?'Save':'Save again';$('#ready').classList.remove('hidden');
+}
+function closeReady(){$('#ready').classList.add('hidden');ready=[]}
 let busy=0;
 async function download(files){
-  busy++;
+  busy++;const got=[];
   for(const f of files){
     const q=qItem(f.name,'Downloading');
-    try{const b=await fetchFile(f,n=>q.set(n/(f.size+f.chunks*28)));q.done('Saved');save(b,f.name);await sleep(600)}
+    try{const b=await fetchFile(f,n=>q.set(n/(f.size+f.chunks*28)));q.done('Ready');got.push({blob:b,name:f.name})}
     catch(e){console.error(e);q.fail()}
   }
   busy--;
+  if(!got.length){toast('Download failed — check your connection');return}
+  ready=got;showReady();
+  if(!touch){for(const r of got){save(r.blob,r.name);await sleep(400)}}
 }
 let lbFile=null;
 async function preview(f){
@@ -451,6 +471,7 @@ $('#selAll').onclick=()=>{const all=sel.size===S.files.size;sel.clear();if(!all)
 $('#dlSel').onclick=()=>download([...sel].map(id=>S.files.get(id)).filter(Boolean));
 $('#refresh').onclick=()=>{refresh();toast('Refreshed')};
 $('#lbClose').onclick=closeLb;$('#lb').onclick=e=>{if(e.target.id==='lb'||e.target.id==='lbStage')closeLb()};
+$('#rdBtn').onclick=saveReady;$('#rdX').onclick=closeReady;
 $('#lbDl').onclick=()=>lbFile&&download([lbFile]);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLb()});
 window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=''}});
